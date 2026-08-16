@@ -34,6 +34,7 @@ type TranslationStrings = {
   };
   layout: {
     appTitle: string;
+    navigation: string;
     chat: string;
     settings: string;
     dashboard: string;
@@ -148,6 +149,7 @@ type TranslationStrings = {
     totalTokens: string;
     streamingRequests: string;
     errorRate: string;
+    successRate: string;
     quotaStatus: string;
     quotaStatusDesc: string;
     softLimit: string;

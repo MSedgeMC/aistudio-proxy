@@ -31,6 +31,7 @@ export const en = {
   // Layout
   layout: {
     appTitle: 'aistudio-proxy',
+    navigation: 'Navigation',
     chat: 'Chat',
     settings: 'Settings',
     dashboard: 'Dashboard',
@@ -166,6 +167,7 @@ export const en = {
     totalTokens: 'Total Tokens',
     streamingRequests: 'Streaming Requests',
     errorRate: 'Error Rate',
+    successRate: 'Success Rate',
     quotaStatus: 'Quota Status',
     quotaStatusDesc: 'Real-time token usage against configured limits',
     softLimit: 'Soft Limit',

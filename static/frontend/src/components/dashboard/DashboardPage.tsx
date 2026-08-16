@@ -16,6 +16,9 @@ import {
   Layers,
   Clock,
   Zap,
+  CheckCircle2,
+  XCircle,
+  Cpu,
 } from 'lucide-react';
 import { useI18n } from '@/contexts';
 import {
@@ -116,6 +119,30 @@ function TimelineChart({ timeline }: { timeline: UsageTimeline }) {
   );
 }
 
+function KpiCard({
+  icon: Icon,
+  label,
+  value,
+  tone = 'default',
+}: {
+  icon: typeof Activity;
+  label: string;
+  value: string;
+  tone?: 'default' | 'success' | 'error' | 'accent';
+}) {
+  return (
+    <div className={`${styles.kpiCard} ${styles[`kpiTone${tone.charAt(0).toUpperCase()}${tone.slice(1)}`]}`}>
+      <div className={styles.kpiIcon}>
+        <Icon size={22} aria-hidden="true" />
+      </div>
+      <div className={styles.kpiText}>
+        <span className={styles.kpiLabel}>{label}</span>
+        <span className={styles.kpiValue}>{value}</span>
+      </div>
+    </div>
+  );
+}
+
 export function DashboardPage() {
   const { t } = useI18n();
   const [clearing, setClearing] = useState(false);
@@ -191,12 +218,19 @@ export function DashboardPage() {
 
   const quota = quotaQuery.data as QuotaStatus | undefined;
   const recent = recentQuery.data?.recent as RecentRequest[] | undefined;
+  const summary = summaryQuery.data;
+  const successRate =
+    summary && summary.total_requests > 0
+      ? ((summary.total_requests - summary.errors) / summary.total_requests) * 100
+      : 0;
 
   return (
     <div className={styles.dashboardPage}>
-      <div className={styles.pageTitle}>
-        <BarChart3 size={20} aria-hidden="true" />
-        <span>{t.dashboard.title}</span>
+      <div className={styles.pageHeader}>
+        <div className={styles.pageTitle}>
+          <BarChart3 size={20} aria-hidden="true" />
+          <span>{t.dashboard.title}</span>
+        </div>
         <div className={styles.headerActions}>
           <button className={styles.refreshButton} onClick={refreshAll} aria-label={t.dashboard.refresh}>
             <RefreshCw size={16} aria-hidden="true" />
@@ -233,145 +267,147 @@ export function DashboardPage() {
 
       {!loading && !failed && (
         <>
-          {/* Quota Meter */}
-          <section className={styles.section}>
-            <div className={styles.sectionTitle}>
-              <Gauge size={18} aria-hidden="true" />
-              {t.dashboard.quotaStatus}
-              <span className={styles.sectionDesc}>{t.dashboard.quotaStatusDesc}</span>
-            </div>
-
-            {quota && (
-              <>
-                <div className={styles.quotaChips}>
-                  {quota.active_profile && (
-                    <span className={styles.chip}>
-                      <Layers size={12} aria-hidden="true" />
-                      {t.dashboard.activeProfile}: {quota.active_profile}
-                    </span>
-                  )}
-                  <span className={styles.chip}>
-                    <Clock size={12} aria-hidden="true" />
-                    {t.dashboard.profileCount}: {quota.profile_count}
-                  </span>
-                  {quota.quota_exceeded && (
-                    <span className={`${styles.chip} ${styles.chipError}`}>
-                      <AlertTriangle size={12} aria-hidden="true" />
-                      {t.dashboard.quotaExceeded}
-                    </span>
-                  )}
-                  {quota.needs_rotation && (
-                    <span className={`${styles.chip} ${styles.chipWarn}`}>
-                      <RefreshCw size={12} aria-hidden="true" />
-                      {t.dashboard.rotationPending}
-                    </span>
-                  )}
-                </div>
-
-                {quota.models.length > 0 ? (
-                  <div className={styles.quotaList}>
-                    {quota.models.map((model) => (
-                      <QuotaBar
-                        key={model.model}
-                        label={model.model}
-                        used={model.used_tokens}
-                        limit={model.limit_tokens}
-                        softLimit={quota.soft_limit_tokens}
-                      />
-                    ))}
-                  </div>
-                ) : (
-                  <div className={styles.emptyState}>{t.dashboard.noQuotaData}</div>
-                )}
-              </>
-            )}
+          {/* KPI Cards */}
+          <section className={styles.kpiGrid}>
+            <KpiCard
+              icon={Activity}
+              label={t.dashboard.totalRequests}
+              value={summary ? formatNumber(summary.total_requests) : '-'}
+              tone="accent"
+            />
+            <KpiCard
+              icon={Zap}
+              label={t.dashboard.totalTokens}
+              value={summary ? formatTokens(summary.total_tokens) : '-'}
+            />
+            <KpiCard
+              icon={Cpu}
+              label={t.dashboard.streamingRequests}
+              value={summary ? formatNumber(summary.streaming_requests) : '-'}
+            />
+            <KpiCard
+              icon={CheckCircle2}
+              label={t.dashboard.successRate}
+              value={summary ? `${successRate.toFixed(1)}%` : '-'}
+              tone="success"
+            />
+            <KpiCard
+              icon={XCircle}
+              label={t.dashboard.errorRate}
+              value={summary ? `${(summary.error_rate * 100).toFixed(1)}%` : '-'}
+              tone="error"
+            />
+            <KpiCard
+              icon={Gauge}
+              label={t.dashboard.activeProfile}
+              value={quota?.active_profile ?? '-'}
+            />
           </section>
 
-          {/* Overview Stats */}
-          <section className={styles.section}>
-            <div className={styles.sectionTitle}>
-              <Activity size={18} aria-hidden="true" />
-              {t.dashboard.usageOverview}
-              <span className={styles.sectionDesc}>{t.dashboard.last24h}</span>
-            </div>
-            {summaryQuery.data && (
-              <div className={styles.statusGrid}>
-                <div className={styles.statusItem}>
-                  <span className={styles.statusLabel}>{t.dashboard.totalRequests}</span>
-                  <span className={styles.statusValue}>
-                    {formatNumber(summaryQuery.data.total_requests)}
-                  </span>
-                </div>
-                <div className={styles.statusItem}>
-                  <span className={styles.statusLabel}>{t.dashboard.totalTokens}</span>
-                  <span className={styles.statusValue}>
-                    {formatTokens(summaryQuery.data.total_tokens)}
-                  </span>
-                </div>
-                <div className={styles.statusItem}>
-                  <span className={styles.statusLabel}>{t.dashboard.streamingRequests}</span>
-                  <span className={styles.statusValue}>
-                    {formatNumber(summaryQuery.data.streaming_requests)}
-                  </span>
-                </div>
-                <div className={styles.statusItem}>
-                  <span className={styles.statusLabel}>{t.dashboard.errorRate}</span>
-                  <span className={styles.statusValue}>
-                    {(summaryQuery.data.error_rate * 100).toFixed(1)}%
-                  </span>
-                </div>
+          {/* Quota Meter + Overview Row */}
+          <div className={styles.panelRow}>
+            <section className={styles.section}>
+              <div className={styles.sectionTitle}>
+                <Gauge size={18} aria-hidden="true" />
+                {t.dashboard.quotaStatus}
               </div>
-            )}
-          </section>
+
+              {quota && (
+                <>
+                  <div className={styles.quotaChips}>
+                    {quota.active_profile && (
+                      <span className={styles.chip}>
+                        <Layers size={12} aria-hidden="true" />
+                        {t.dashboard.activeProfile}: {quota.active_profile}
+                      </span>
+                    )}
+                    <span className={styles.chip}>
+                      <Clock size={12} aria-hidden="true" />
+                      {t.dashboard.profileCount}: {quota.profile_count}
+                    </span>
+                    {quota.quota_exceeded && (
+                      <span className={`${styles.chip} ${styles.chipError}`}>
+                        <AlertTriangle size={12} aria-hidden="true" />
+                        {t.dashboard.quotaExceeded}
+                      </span>
+                    )}
+                    {quota.needs_rotation && (
+                      <span className={`${styles.chip} ${styles.chipWarn}`}>
+                        <RefreshCw size={12} aria-hidden="true" />
+                        {t.dashboard.rotationPending}
+                      </span>
+                    )}
+                  </div>
+
+                  {quota.models.length > 0 ? (
+                    <div className={styles.quotaList}>
+                      {quota.models.map((model) => (
+                        <QuotaBar
+                          key={model.model}
+                          label={model.model}
+                          used={model.used_tokens}
+                          limit={model.limit_tokens}
+                          softLimit={quota.soft_limit_tokens}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <div className={styles.emptyState}>{t.dashboard.noQuotaData}</div>
+                  )}
+                </>
+              )}
+            </section>
+
+            {/* Models Breakdown */}
+            <section className={styles.section}>
+              <div className={styles.sectionTitle}>
+                <BarChart3 size={18} aria-hidden="true" />
+                {t.dashboard.modelsBreakdown}
+                <span className={styles.sectionDesc}>{t.dashboard.last7d}</span>
+              </div>
+              {modelsQuery.data && modelsQuery.data.models.length > 0 ? (
+                <div className={styles.modelTable}>
+                  {modelsQuery.data.models.map((model) => {
+                    const max = Math.max(
+                      ...modelsQuery.data!.models.map((m) => m.total_tokens),
+                      1
+                    );
+                    const width = (model.total_tokens / max) * 100;
+                    return (
+                      <div key={model.model} className={styles.modelRow}>
+                        <span className={styles.modelName} title={model.model}>
+                          {model.model}
+                        </span>
+                        <div className={styles.modelBarTrack}>
+                          <div className={styles.modelBarFill} style={{ width: `${width}%` }} />
+                        </div>
+                        <span className={styles.modelTokens}>
+                          {formatTokens(model.total_tokens)} {t.dashboard.tokens}
+                          <span className={styles.modelReqCount}>
+                            {formatNumber(model.requests)} {t.dashboard.requests}
+                          </span>
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className={styles.emptyState}>{t.dashboard.noModelData}</div>
+              )}
+            </section>
+          </div>
 
           {/* Timeline */}
           <section className={styles.section}>
             <div className={styles.sectionTitle}>
               <Zap size={18} aria-hidden="true" />
               {t.dashboard.requestsTimeline}
+              <span className={styles.sectionDesc}>{t.dashboard.last24h}</span>
             </div>
             {timelineQuery.data && timelineQuery.data.buckets.some((b) => b.requests > 0) ? (
               <TimelineChart timeline={timelineQuery.data} />
             ) : (
               <div className={styles.emptyState}>{t.dashboard.noTimelineData}</div>
-            )}
-          </section>
-
-          {/* Models Breakdown */}
-          <section className={styles.section}>
-            <div className={styles.sectionTitle}>
-              <BarChart3 size={18} aria-hidden="true" />
-              {t.dashboard.modelsBreakdown}
-              <span className={styles.sectionDesc}>{t.dashboard.last7d}</span>
-            </div>
-            {modelsQuery.data && modelsQuery.data.models.length > 0 ? (
-              <div className={styles.modelTable}>
-                {modelsQuery.data.models.map((model) => {
-                  const max = Math.max(
-                    ...modelsQuery.data!.models.map((m) => m.total_tokens),
-                    1
-                  );
-                  const width = (model.total_tokens / max) * 100;
-                  return (
-                    <div key={model.model} className={styles.modelRow}>
-                      <span className={styles.modelName} title={model.model}>
-                        {model.model}
-                      </span>
-                      <div className={styles.modelBarTrack}>
-                        <div className={styles.modelBarFill} style={{ width: `${width}%` }} />
-                      </div>
-                      <span className={styles.modelTokens}>
-                        {formatTokens(model.total_tokens)} {t.dashboard.tokens}
-                        <span className={styles.modelReqCount}>
-                          {formatNumber(model.requests)} {t.dashboard.requests}
-                        </span>
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className={styles.emptyState}>{t.dashboard.noModelData}</div>
             )}
           </section>
 

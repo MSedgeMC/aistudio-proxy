@@ -1,166 +1,103 @@
 /**
  * Layout Component
- * Main application layout with tabbed sidebars and error boundaries
+ * Console-style application layout with sidebar navigation
  */
 
 import { useState } from 'react';
-import { 
-  PanelLeft, 
-  PanelRight, 
-  Moon, 
+import {
+  Moon,
   Sun,
   Layers,
   Settings,
-  MessageSquare,
-  BarChart3
+  BarChart3,
+  ScrollText,
 } from 'lucide-react';
 import { useTheme, useI18n } from '@/contexts';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
-import { ChatPanel } from '@/components/chat/ChatPanel';
-import { SettingsPanel } from '@/components/settings/SettingsPanel';
 import { SettingsPage } from '@/components/settings/SettingsPage';
 import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { LogViewer } from '@/components/logs/LogViewer';
 import styles from './Layout.module.css';
 
-type MainView = 'chat' | 'settings' | 'dashboard';
+type MainView = 'dashboard' | 'settings' | 'logs';
+
+const NAV_ITEMS: { key: MainView; labelKey: 'dashboard' | 'settings' | 'logs'; icon: typeof BarChart3 }[] = [
+  { key: 'dashboard', labelKey: 'dashboard', icon: BarChart3 },
+  { key: 'settings', labelKey: 'settings', icon: Settings },
+  { key: 'logs', labelKey: 'logs', icon: ScrollText },
+];
 
 export function Layout() {
   const { theme, toggleTheme } = useTheme();
   const { t } = useI18n();
-  const [leftSidebarOpen, setLeftSidebarOpen] = useState(true);
-  const [rightSidebarOpen, setRightSidebarOpen] = useState(true);
-  const [mainView, setMainView] = useState<MainView>('chat');
+  const [mainView, setMainView] = useState<MainView>('dashboard');
+
+  const pageTitle = t.layout[NAV_ITEMS.find((item) => item.key === mainView)!.labelKey];
 
   return (
     <div className={styles.layout}>
-      {/* Left Sidebar - Model Settings (only visible in chat mode) */}
-      {mainView === 'chat' && (
-        <aside 
-          className={`${styles.sidebar} ${!leftSidebarOpen ? styles.collapsed : ''}`}
-          role="complementary"
-          aria-label={t.layout.modelSettings}
-        >
-          <div className={styles.sidebarHeader}>
-            <span className={styles.sidebarTitle}>{t.layout.modelSettings}</span>
-          </div>
-          <div className={styles.sidebarContent}>
-            <ErrorBoundary name={t.layout.modelSettings}>
-              <SettingsPanel />
-            </ErrorBoundary>
-          </div>
-        </aside>
-      )}
+      {/* Left Sidebar - Navigation */}
+      <nav className={styles.sidebar} role="navigation" aria-label={t.layout.navigation}>
+        <div className={styles.sidebarBrand}>
+          <Layers className={styles.logoIcon} size={22} aria-hidden="true" />
+          <span className={styles.logoText}>{t.layout.appTitle}</span>
+        </div>
+        <div className={styles.sidebarNav}>
+          {NAV_ITEMS.map(({ key, labelKey, icon: Icon }) => (
+            <button
+              key={key}
+              className={`${styles.navItem} ${mainView === key ? styles.navActive : ''}`}
+              onClick={() => setMainView(key)}
+              aria-current={mainView === key ? 'page' : undefined}
+            >
+              <Icon size={18} aria-hidden="true" />
+              <span>{t.layout[labelKey]}</span>
+            </button>
+          ))}
+        </div>
+      </nav>
 
       {/* Main Content */}
       <main className={styles.main} role="main">
         {/* Header */}
         <header className={styles.header} role="banner">
           <div className={styles.headerLeft}>
-            {mainView === 'chat' && (
-              <button 
-                className={styles.toggleButton}
-                onClick={() => setLeftSidebarOpen(!leftSidebarOpen)}
-                aria-label={leftSidebarOpen ? t.layout.hideSettingsPanel : t.layout.showSettingsPanel}
-                aria-expanded={leftSidebarOpen}
-              >
-                <PanelLeft size={20} aria-hidden="true" />
-              </button>
-            )}
-            <div className={styles.logo}>
-              <Layers className={styles.logoIcon} size={24} aria-hidden="true" />
-              <span className={styles.logoText}>{t.layout.appTitle}</span>
-            </div>
-          </div>
-          <div className={styles.headerCenter}>
-            <div className={styles.mainTabs}>
-              <button
-                className={`${styles.mainTab} ${mainView === 'chat' ? styles.active : ''}`}
-                onClick={() => setMainView('chat')}
-              >
-                <MessageSquare size={16} />
-                {t.layout.chat}
-              </button>
-              <button
-                className={`${styles.mainTab} ${mainView === 'settings' ? styles.active : ''}`}
-                onClick={() => setMainView('settings')}
-              >
-                <Settings size={16} />
-                {t.layout.settings}
-              </button>
-              <button
-                className={`${styles.mainTab} ${mainView === 'dashboard' ? styles.active : ''}`}
-                onClick={() => setMainView('dashboard')}
-              >
-                <BarChart3 size={16} />
-                {t.layout.dashboard}
-              </button>
-            </div>
+            <span className={styles.pageTitle}>{pageTitle}</span>
           </div>
           <div className={styles.headerRight}>
-            <button 
+            <button
               className={styles.toggleButton}
               onClick={toggleTheme}
               aria-label={theme === 'dark' ? t.layout.switchToLight : t.layout.switchToDark}
             >
               {theme === 'dark' ? <Sun size={20} aria-hidden="true" /> : <Moon size={20} aria-hidden="true" />}
             </button>
-            {mainView === 'chat' && (
-              <button 
-                className={styles.toggleButton}
-                onClick={() => setRightSidebarOpen(!rightSidebarOpen)}
-                aria-label={rightSidebarOpen ? t.layout.hideLogsPanel : t.layout.showLogsPanel}
-                aria-expanded={rightSidebarOpen}
-              >
-                <PanelRight size={20} aria-hidden="true" />
-              </button>
-            )}
           </div>
         </header>
 
         {/* Content Area */}
         <div className={styles.content}>
-          {mainView === 'chat' ? (
-            <div className={styles.chatArea}>
-              <ErrorBoundary name={t.layout.chat}>
-                <ChatPanel />
-              </ErrorBoundary>
-            </div>
-          ) : mainView === 'dashboard' ? (
-            <div className={styles.dashboardArea}>
+          {mainView === 'dashboard' ? (
+            <div className={styles.pageArea}>
               <ErrorBoundary name={t.layout.dashboard}>
                 <DashboardPage />
               </ErrorBoundary>
             </div>
-          ) : (
-            <div className={styles.settingsArea}>
+          ) : mainView === 'settings' ? (
+            <div className={styles.pageArea}>
               <ErrorBoundary name={t.layout.settings}>
                 <SettingsPage />
+              </ErrorBoundary>
+            </div>
+          ) : (
+            <div className={styles.pageArea}>
+              <ErrorBoundary name={t.layout.logs}>
+                <LogViewer />
               </ErrorBoundary>
             </div>
           )}
         </div>
       </main>
-
-      {/* Right Sidebar - Logs (only visible in chat mode) */}
-      {mainView === 'chat' && (
-        <aside 
-          className={`${styles.rightSidebar} ${!rightSidebarOpen ? styles.collapsed : ''}`}
-          role="complementary"
-          aria-label={t.layout.logs}
-        >
-          <div className={styles.sidebarHeader}>
-            <span className={styles.sidebarTitle}>
-              {t.layout.logs}
-            </span>
-          </div>
-          <div className={styles.sidebarContent}>
-            <ErrorBoundary name={t.layout.logs}>
-              {rightSidebarOpen && <LogViewer />}
-            </ErrorBoundary>
-          </div>
-        </aside>
-      )}
     </div>
   );
 }
