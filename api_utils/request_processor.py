@@ -93,6 +93,7 @@ from .utils_ext.function_calling_orchestrator import (
 )
 from .utils_ext.stream import use_stream_response
 from .utils_ext.tokens import calculate_usage_stats
+from .utils_ext.usage_db import log_request, record_request_start
 from .utils_ext.usage_tracker import increment_profile_usage
 from .utils_ext.validation import validate_chat_request
 
@@ -437,6 +438,16 @@ async def _handle_auxiliary_stream_response(
         ):
             await increment_profile_usage(state.current_auth_profile_path, total_tokens)
 
+        await log_request(
+            req_id=req_id,
+            model=model_name_for_json,
+            stream=is_streaming,
+            prompt_tokens=usage_stats.get("prompt_tokens", 0),
+            completion_tokens=usage_stats.get("completion_tokens", 0),
+            total_tokens=total_tokens,
+            profile=getattr(state, "current_auth_profile_path", None),
+        )
+
         response_payload = build_chat_completion_response_json(
             req_id,
             model_name_for_json,
@@ -584,6 +595,16 @@ async def _handle_playwright_response(
             await increment_profile_usage(state.current_auth_profile_path, total_tokens)
 
         model_name_for_json = current_ai_studio_model_id or MODEL_NAME
+
+        await log_request(
+            req_id=req_id,
+            model=model_name_for_json,
+            stream=is_streaming,
+            prompt_tokens=usage_stats.get("prompt_tokens", 0),
+            completion_tokens=usage_stats.get("completion_tokens", 0),
+            total_tokens=total_tokens,
+            profile=getattr(state, "current_auth_profile_path", None),
+        )
 
         # Handle function calls if detected
         if response_data.get("has_function_calls"):
@@ -734,6 +755,8 @@ async def _process_request_refactored(
     from api_utils.server_state import state
 
     logger = state.logger
+
+    record_request_start(req_id)
 
     # 0. Check Auth Rotation Lock
     if not GlobalState.AUTH_ROTATION_LOCK.is_set():

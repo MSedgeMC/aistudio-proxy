@@ -48,6 +48,11 @@ async def queue_worker() -> None:
     )
     from .utils_ext.stream import clear_stream_queue
 
+    from config.settings import (
+        PROACTIVE_ROTATION_ENABLED,
+        PROACTIVE_ROTATION_REQUEST_INTERVAL,
+    )
+
     logger.info("--- Queue Worker Started ---")
 
     # Validate that required globals are initialized
@@ -74,6 +79,7 @@ async def queue_worker() -> None:
     was_last_request_streaming = False
     last_request_completion_time = 0.0
     shutdown_check_interval = 0.1
+    _proactive_request_count = 0
 
     while True:
         request_item: Optional[QueueItem] = None
@@ -392,6 +398,34 @@ async def queue_worker() -> None:
                 ):
                     GlobalState.NEEDS_ROTATION = False
                     just_rotated = True
+
+            # [PROACTIVE-ROTATION] Round-robin rotation every N requests
+            if (
+                PROACTIVE_ROTATION_ENABLED
+                and not just_rotated
+                and not GlobalState.NEEDS_ROTATION
+                and not GlobalState.IS_QUOTA_EXCEEDED
+            ):
+                _proactive_request_count += 1
+                if _proactive_request_count >= PROACTIVE_ROTATION_REQUEST_INTERVAL:
+                    _proactive_request_count = 0
+                    logger.info(
+                        f"[{req_id}] 🔁 Proactive rotation reached ({PROACTIVE_ROTATION_REQUEST_INTERVAL} requests). Rotating..."
+                    )
+                    try:
+                        current_model_id_rot = state.current_ai_studio_model_id
+                        rotated_ok = await perform_auth_rotation(
+                            target_model_id=current_model_id_rot or ""
+                        )
+                        if rotated_ok:
+                            just_rotated = True
+                            logger.info(
+                                f"[{req_id}] ✅ Proactive rotation completed."
+                            )
+                    except Exception as rot_err:
+                        logger.error(
+                            f"[{req_id}] Proactive rotation failed: {rot_err}"
+                        )
 
             # [CLEANUP]
             try:

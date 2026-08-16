@@ -237,6 +237,7 @@ auth_profiles/emergency/*
 !auth_profiles/emergency/.gitkeep
 config/profile_usage.json
 config/cooldown_status.json
+config/usage.db
 auth_profiles/locked
 auth_profilesBackup
 

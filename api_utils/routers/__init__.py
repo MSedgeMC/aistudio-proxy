@@ -16,8 +16,10 @@ from .models import list_models
 from .ports import router as ports_router
 from .proxy import router as proxy_router
 from .queue import cancel_request, get_queue_status
+from .quota import router as quota_router
 from .server import router as server_router
 from .static import read_index, serve_react_assets
+from .usage import router as usage_router
 
 __all__ = [
     "read_index",
@@ -39,4 +41,6 @@ __all__ = [
     "ports_router",
     "server_router",
     "helper_router",
+    "quota_router",
+    "usage_router",
 ]

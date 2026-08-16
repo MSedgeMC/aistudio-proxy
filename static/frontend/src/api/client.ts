@@ -8,6 +8,11 @@ import type {
   ChatCompletionChunk,
   ModelsResponse,
   HealthStatus,
+  QuotaStatus,
+  RecentRequest,
+  UsageSummary,
+  UsageTimeline,
+  ModelUsage,
 } from "@/types";
 
 // Custom API Error
@@ -253,4 +258,50 @@ export async function killProcess(
     method: "POST",
     body: JSON.stringify({ pid, confirm: true }),
   });
+}
+
+// ============================================
+// Usage Analytics API
+// ============================================
+
+export async function fetchUsageSummary(
+  hours = 24
+): Promise<UsageSummary> {
+  return fetchApi<UsageSummary>(`/v1/usage/summary?hours=${hours}`);
+}
+
+export async function fetchUsageByModel(
+  days = 7
+): Promise<{ days: number; models: ModelUsage[] }> {
+  return fetchApi(`/v1/usage/models?days=${days}`);
+}
+
+export async function fetchUsageTimeline(
+  hours = 24,
+  bucketMinutes = 60
+): Promise<UsageTimeline> {
+  return fetchApi<UsageTimeline>(
+    `/v1/usage/timeline?hours=${hours}&bucket_minutes=${bucketMinutes}`
+  );
+}
+
+export async function fetchRecentRequests(
+  limit = 50
+): Promise<{ recent: RecentRequest[] }> {
+  return fetchApi(`/v1/usage/recent?limit=${limit}`);
+}
+
+export async function clearUsageData(): Promise<{
+  success: boolean;
+  deleted_rows: number;
+}> {
+  return fetchApi("/v1/usage", { method: "DELETE" });
+}
+
+// ============================================
+// Quota API
+// ============================================
+
+export async function fetchQuotaStatus(): Promise<QuotaStatus> {
+  return fetchApi<QuotaStatus>("/v1/quota");
 }

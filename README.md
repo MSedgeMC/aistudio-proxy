@@ -11,6 +11,9 @@ aistudio-proxy turns Google AI Studio's web interface into an OpenAI-compatible 
 - **Native function calling** — OpenAI-style `tools`/`tool_calls` via AI Studio's built-in function calling
 - **Reliable automation** — automatic model switching with retries, page recovery when the browser session wedges, hardened dialog handling, and auth profile rotation on quota limits
 - **Anti-fingerprinting** — Camoufox reduces the chance of the browser session being flagged as automated
+- **Usage analytics dashboard** — built-in web dashboard at `/` with per-model token charts, request timelines, and recent request history
+- **Real-time quota meter** — live token usage tracking against configurable soft/hard limits per model, exposed via `/v1/quota`
+- **Proactive profile rotation** — optional round-robin rotation across auth profiles every N requests, independent of quota events
 - **Configurable** — everything from the allowed model list to timeouts is set in a single `.env` file
 - **Web UI and GUI launcher** — a built-in chat interface at the API root, plus a desktop launcher for configuration and process management
 - **Optional API key auth** — OpenAI-compatible Bearer token authentication

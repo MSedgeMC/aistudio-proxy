@@ -11,17 +11,19 @@ import {
   Sun,
   Layers,
   Settings,
-  MessageSquare
+  MessageSquare,
+  BarChart3
 } from 'lucide-react';
 import { useTheme, useI18n } from '@/contexts';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
 import { ChatPanel } from '@/components/chat/ChatPanel';
 import { SettingsPanel } from '@/components/settings/SettingsPanel';
 import { SettingsPage } from '@/components/settings/SettingsPage';
+import { DashboardPage } from '@/components/dashboard/DashboardPage';
 import { LogViewer } from '@/components/logs/LogViewer';
 import styles from './Layout.module.css';
 
-type MainView = 'chat' | 'settings';
+type MainView = 'chat' | 'settings' | 'dashboard';
 
 export function Layout() {
   const { theme, toggleTheme } = useTheme();
@@ -86,6 +88,13 @@ export function Layout() {
                 <Settings size={16} />
                 {t.layout.settings}
               </button>
+              <button
+                className={`${styles.mainTab} ${mainView === 'dashboard' ? styles.active : ''}`}
+                onClick={() => setMainView('dashboard')}
+              >
+                <BarChart3 size={16} />
+                {t.layout.dashboard}
+              </button>
             </div>
           </div>
           <div className={styles.headerRight}>
@@ -115,6 +124,12 @@ export function Layout() {
             <div className={styles.chatArea}>
               <ErrorBoundary name={t.layout.chat}>
                 <ChatPanel />
+              </ErrorBoundary>
+            </div>
+          ) : mainView === 'dashboard' ? (
+            <div className={styles.dashboardArea}>
+              <ErrorBoundary name={t.layout.dashboard}>
+                <DashboardPage />
               </ErrorBoundary>
             </div>
           ) : (

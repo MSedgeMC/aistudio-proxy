@@ -424,9 +424,11 @@ def create_app() -> FastAPI:
         model_capabilities_router,
         ports_router,
         proxy_router,
+        quota_router,
         read_index,
         serve_react_assets,
         test_api_key,
+        usage_router,
         websocket_log_endpoint,
     )
 
@@ -447,6 +449,8 @@ def create_app() -> FastAPI:
 
     app.include_router(server_router)
     app.include_router(helper_router)
+    app.include_router(usage_router)
+    app.include_router(quota_router)
     app.get("/api/keys")(get_api_keys)
     app.post("/api/keys")(add_api_key)
     app.post("/api/keys/test")(test_api_key)

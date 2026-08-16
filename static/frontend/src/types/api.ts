@@ -103,3 +103,69 @@ export interface LogEntry {
   source: string;
   message: string;
 }
+
+// Usage Analytics
+export interface UsageSummary {
+  total_requests: number;
+  total_tokens: number;
+  avg_latency_ms: number;
+  streaming_requests: number;
+  errors: number;
+  error_rate: number;
+  window_hours: number;
+}
+
+export interface ModelUsage {
+  model: string;
+  requests: number;
+  prompt_tokens: number;
+  completion_tokens: number;
+  total_tokens: number;
+}
+
+export interface UsageTimelineBucket {
+  bucket_index: number;
+  requests: number;
+  tokens: number;
+}
+
+export interface UsageTimeline {
+  hours: number;
+  bucket_minutes: number;
+  buckets: UsageTimelineBucket[];
+}
+
+export interface RecentRequest {
+  id: number;
+  timestamp: number;
+  req_id: string;
+  model: string | null;
+  stream: number;
+  prompt_tokens: number;
+  completion_tokens: number;
+  total_tokens: number;
+  latency_ms: number | null;
+  status: string;
+  profile: string | null;
+}
+
+export interface QuotaModelUsage {
+  model: string;
+  used_tokens: number;
+  limit_tokens: number;
+  percent: number;
+}
+
+export interface QuotaStatus {
+  quota_exceeded: boolean;
+  needs_rotation: boolean;
+  last_error_type: string | null;
+  soft_limit_tokens: number;
+  hard_limit_tokens: number;
+  total_used_tokens: number;
+  overall_percent: number;
+  models: QuotaModelUsage[];
+  active_profile: string | null;
+  active_profile_usage_tokens: number;
+  profile_count: number;
+}

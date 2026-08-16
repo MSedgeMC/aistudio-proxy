@@ -9,6 +9,7 @@ from typing import Any, AsyncGenerator, Callable, Dict, List, Optional, cast
 
 from playwright.async_api import Page as AsyncPage
 
+from api_utils.utils_ext.usage_db import log_request
 from api_utils.utils_ext.usage_tracker import increment_profile_usage
 from config import CHAT_COMPLETION_ID_PREFIX
 from config.global_state import GlobalState
@@ -475,6 +476,16 @@ async def gen_sse_from_aux_stream(
                     state.current_auth_profile_path, total_tokens
                 )
 
+            await log_request(
+                req_id=req_id,
+                model=model_name_for_stream,
+                stream=True,
+                prompt_tokens=usage_stats.get("prompt_tokens", 0),
+                completion_tokens=usage_stats.get("completion_tokens", 0),
+                total_tokens=total_tokens,
+                profile=getattr(state, "current_auth_profile_path", None),
+            )
+
             final_chunk = {
                 "id": chat_completion_id,
                 "object": "chat.completion.chunk",
@@ -557,6 +568,16 @@ async def gen_sse_from_playwright(
             and state.current_auth_profile_path
         ):
             await increment_profile_usage(state.current_auth_profile_path, total_tokens)
+
+        await log_request(
+            req_id=req_id,
+            model=model_name_for_stream,
+            stream=True,
+            prompt_tokens=usage_stats.get("prompt_tokens", 0),
+            completion_tokens=usage_stats.get("completion_tokens", 0),
+            total_tokens=total_tokens,
+            profile=getattr(state, "current_auth_profile_path", None),
+        )
 
         if function_calls:
             from api_utils.utils_ext.function_calling_orchestrator import (

@@ -20,9 +20,12 @@ from config import AI_STUDIO_URL_PATTERN
 from config.global_state import GlobalState
 from config.selectors import PROMPT_TEXTAREA_SELECTOR
 from config.settings import (
+    ACTIVE_AUTH_DIR,
     AUTO_ROTATE_AUTH_PROFILE,
     HIGH_TRAFFIC_QUEUE_THRESHOLD,
     ROTATION_DEPLETION_GUARD_HIGH_TRAFFIC,
+    ROTATION_STRATEGY,
+    SAVED_AUTH_DIR,
 )
 from config.timeouts import QUOTA_EXCEEDED_COOLDOWN_SECONDS, RATE_LIMIT_COOLDOWN_SECONDS
 
@@ -362,6 +365,95 @@ def _get_next_profile(target_model_id: str = None) -> Optional[str]:
     return None
 
 
+def _get_next_profile_round_robin(target_model_id: str = None) -> Optional[str]:
+    """
+    Round-robin profile selection: cycles through available profiles in
+    sorted order, skipping the current one, cooldowns and failed profiles.
+    Falls back to smart selection when no other profile is available.
+    """
+    search_dirs = [
+        SAVED_AUTH_DIR,
+        ACTIVE_AUTH_DIR,
+        os.path.join(os.path.dirname(ACTIVE_AUTH_DIR), "emergency"),
+    ]
+    all_profiles = []
+    for d in search_dirs:
+        if os.path.isdir(d):
+            all_profiles.extend(
+                os.path.abspath(f) for f in glob.glob(os.path.join(d, "*.json"))
+            )
+    if not all_profiles:
+        return None
+
+    normalized_target_model = (
+        _normalize_model_id(target_model_id) if target_model_id else None
+    )
+    current_basename = None
+    if state.current_auth_profile_path:
+        current_basename = os.path.basename(state.current_auth_profile_path)
+
+    now = time.time()
+    valid_profiles = []
+    for p in sorted(all_profiles):
+        if not os.path.exists(p):
+            continue
+        if p in _COOLDOWN_PROFILES:
+            cooldown_data = _COOLDOWN_PROFILES[p]
+            active = False
+            if isinstance(cooldown_data, dict):
+                if "global" in cooldown_data:
+                    ts = cooldown_data["global"]
+                    ts_val = ts.timestamp() if hasattr(ts, "timestamp") else ts
+                    if ts_val > now:
+                        active = True
+                if not active and normalized_target_model:
+                    for model_key in [
+                        normalized_target_model,
+                        target_model_id.lower() if target_model_id else None,
+                    ]:
+                        if model_key and model_key in cooldown_data:
+                            ts = cooldown_data[model_key]
+                            ts_val = ts.timestamp() if hasattr(ts, "timestamp") else ts
+                            if ts_val > now:
+                                active = True
+                                break
+            else:
+                ts = cooldown_data
+                ts_val = ts.timestamp() if hasattr(ts, "timestamp") else ts
+                if isinstance(ts_val, (int, float)) and ts_val > now:
+                    active = True
+            if active:
+                continue
+        valid_profiles.append(p)
+
+    if not valid_profiles:
+        logger.warning(
+            "Round-robin: no alternative profile available, falling back to smart selection."
+        )
+        return _get_next_profile(target_model_id)
+
+    valid_profiles = sorted(valid_profiles)
+
+    # Round-robin: pick the profile that follows the current one in
+    # sorted order, wrapping around to the beginning.
+    if current_basename and len(valid_profiles) > 1:
+        for idx, p in enumerate(valid_profiles):
+            if os.path.basename(p) == current_basename:
+                next_profile = valid_profiles[(idx + 1) % len(valid_profiles)]
+                logger.info(
+                    f"🔁 Round-robin selected '{os.path.basename(next_profile)}' "
+                    f"({len(valid_profiles)} candidates)"
+                )
+                return next_profile
+
+    next_profile = valid_profiles[0]
+    logger.info(
+        f"🔁 Round-robin selected '{os.path.basename(next_profile)}' "
+        f"({len(valid_profiles)} candidates)"
+    )
+    return next_profile
+
+
 async def _perform_canary_test(page: Page) -> bool:
     """
     Performs a simple check to ensure the new profile is healthy.
@@ -537,7 +629,10 @@ async def perform_auth_rotation(target_model_id: str = None) -> bool:
         while failed_attempts < max_retries:
             # 2. Select next profile
             logger.info("🔍 Selecting next auth profile...")
-            next_profile_path = _get_next_profile(target_model_id)
+            if ROTATION_STRATEGY == "round_robin":
+                next_profile_path = _get_next_profile_round_robin(target_model_id)
+            else:
+                next_profile_path = _get_next_profile(target_model_id)
 
             if not next_profile_path:
                 logger.warning("All profiles are on cooldown. Calculating wait time...")

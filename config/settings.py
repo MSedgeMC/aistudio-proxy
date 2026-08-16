@@ -122,6 +122,19 @@ ROTATION_DEPLETION_GUARD_HIGH_TRAFFIC = get_int_env(
 # --- Granular Configuration for Auth and Budget ---
 AUTO_ROTATE_AUTH_PROFILE = get_boolean_env("AUTO_ROTATE_AUTH_PROFILE", True)
 
+# --- Proactive Rotation Configuration ---
+# Rotate auth profiles proactively every N requests (round-robin),
+# independent of quota errors. Disabled by default.
+PROACTIVE_ROTATION_ENABLED = get_boolean_env("PROACTIVE_ROTATION_ENABLED", False)
+PROACTIVE_ROTATION_REQUEST_INTERVAL = get_int_env(
+    "PROACTIVE_ROTATION_REQUEST_INTERVAL", 10
+)
+
+# Profile selection strategy used by auth rotation:
+# - "smart":        efficiency/usage based (default, existing behavior)
+# - "round_robin":  cycle through profiles in order, skipping cooldowns
+ROTATION_STRATEGY = os.environ.get("ROTATION_STRATEGY", "smart").lower()
+
 
 def _get_thinking_budget_value(env_key: str, default: int, level_name: str) -> int:
     try:
