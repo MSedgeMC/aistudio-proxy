@@ -1,0 +1,62 @@
+services:
+  ai-studio-proxy:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: ai-studio-proxy-container
+    mem_limit: ${DOCKER_MEMORY_LIMIT:-0}
+    memswap_limit: ${DOCKER_MEMSWAP_LIMIT:-0}
+    ports:
+      - "${HOST_FASTAPI_PORT:-2048}:${DEFAULT_FASTAPI_PORT:-2048}"
+      - "${HOST_STREAM_PORT:-3120}:${STREAM_PORT:-3120}"
+    volumes:
+      # Mount the auth profiles directory (required)
+      - ../auth_profiles:/app/auth_profiles
+      # Mount the .env config file (recommended)
+      # Copy docker/.env.docker to docker/.env and modify as needed
+      - ../docker/.env:/app/.env:ro
+      # Mount the logs directory (optional, for persistent logs)
+      # If you hit permission errors, fix the log dir permissions: sudo chmod -R 777 ../logs
+      # - ../logs:/app/logs
+      # Mount custom certificates (optional)
+      # - ../certs:/app/certs:ro
+      # Mount script injection files (optional, for custom scripts and model config)
+      # If you have custom userscripts or model config, uncomment the lines below
+      # - ../browser_utils/custom_scripts:/app/browser_utils/custom_scripts:ro
+      # - ../browser_utils/model_configs.json:/app/browser_utils/model_configs.json:ro
+    environment:
+      # These env vars override the .env file settings
+      # If you want to use the .env file, comment these lines out
+      - PYTHONUNBUFFERED=1
+      # - PORT=${PORT:-8000}
+      # - DEFAULT_FASTAPI_PORT=${DEFAULT_FASTAPI_PORT:-2048}
+      # - DEFAULT_CAMOUFOX_PORT=${DEFAULT_CAMOUFOX_PORT:-9222}
+      # - STREAM_PORT=${STREAM_PORT:-3120}
+      # - SERVER_LOG_LEVEL=${SERVER_LOG_LEVEL:-INFO}
+      # - DEBUG_LOGS_ENABLED=${DEBUG_LOGS_ENABLED:-false}
+      # - AUTO_CONFIRM_LOGIN=${AUTO_CONFIRM_LOGIN:-true}
+      # Proxy config (optional)
+      # - HTTP_PROXY=${HTTP_PROXY}
+      # - HTTPS_PROXY=${HTTPS_PROXY}
+      # - UNIFIED_PROXY_CONFIG=${UNIFIED_PROXY_CONFIG}
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "curl",
+          "-f",
+          "http://localhost:${DEFAULT_FASTAPI_PORT:-2048}/health",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    # Optional: if you need a specific network config
+    # networks:
+    #   - ai-studio-network
+
+# Optional: custom network
+# networks:
+#   ai-studio-network:
+#     driver: bridge
