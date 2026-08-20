@@ -130,6 +130,8 @@ function StatusBar() {
     queryKey: ['serverStatus'],
     queryFn: fetchServerStatus,
     refetchInterval: 10000,
+    refetchIntervalInBackground: true,
+    retry: true,
   });
 
   if (isLoading) {
