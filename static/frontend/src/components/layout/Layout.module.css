@@ -33,20 +33,20 @@
 }
 
 .logoText {
-  font-size: var(--text-lg);
-  font-weight: 700;
+  font-size: var(--text-base);
+  font-weight: 600;
   color: var(--text-primary);
-  background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .sidebarNav {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 2px;
   padding: var(--space-3);
   overflow-y: auto;
 }
@@ -55,7 +55,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-2) var(--space-3);
   font-size: var(--text-sm);
   font-weight: 500;
   color: var(--text-muted);
@@ -63,6 +63,7 @@
   transition: all var(--transition-fast);
   text-align: left;
   width: 100%;
+  border: 1px solid transparent;
 }
 
 .navItem:hover {
@@ -71,14 +72,14 @@
 }
 
 .navActive {
-  background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
-  color: white;
-  box-shadow: var(--shadow-sm);
+  background: var(--bg-tertiary);
+  border-color: var(--border-default);
+  color: var(--accent-primary);
 }
 
 .navActive:hover {
-  color: white;
-  background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+  color: var(--accent-primary);
+  background: var(--bg-tertiary);
 }
 
 /* Main Content */
@@ -96,7 +97,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 var(--space-4);
+  padding: 0 var(--space-5);
   background-color: var(--bg-secondary);
   border-bottom: 1px solid var(--border-subtle);
 }
@@ -108,9 +109,11 @@
 }
 
 .pageTitle {
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--text-primary);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
 }
 
 .headerRight {
@@ -127,12 +130,14 @@
   justify-content: center;
   border-radius: var(--radius-md);
   color: var(--text-secondary);
+  border: 1px solid transparent;
   transition: all var(--transition-fast);
 }
 
 .toggleButton:hover {
   background-color: var(--bg-tertiary);
   color: var(--text-primary);
+  border-color: var(--border-default);
 }
 
 .content {
