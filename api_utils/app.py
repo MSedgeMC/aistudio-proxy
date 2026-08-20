@@ -365,6 +365,8 @@ class APIKeyAuthMiddleware(BaseHTTPMiddleware):
             "/openapi.json",
             "/redoc",
             "/favicon.ico",
+            "/v1/usage",
+            "/v1/quota",
         ]
 
     async def dispatch(
@@ -426,6 +428,7 @@ def create_app() -> FastAPI:
         proxy_router,
         quota_router,
         read_index,
+        serve_favicon,
         serve_react_assets,
         test_api_key,
         usage_router,
@@ -434,6 +437,7 @@ def create_app() -> FastAPI:
 
     app.get("/", response_class=FileResponse)(read_index)
     app.get("/assets/{filename:path}")(serve_react_assets)
+    app.get("/favicon.svg", response_class=FileResponse)(serve_favicon)
     app.get("/api/info")(get_api_info)
     app.get("/health")(health_check)
     app.get("/v1/models")(list_models)

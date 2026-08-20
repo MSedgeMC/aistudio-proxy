@@ -164,7 +164,7 @@ function StatusBar() {
 
 function ApiKeysSection() {
   const { t } = useI18n();
-  const { data, isLoading, refetch } = useQuery<{ keys: string[] }>({
+  const { data, isLoading, refetch } = useQuery<{ keys: Array<{ value: string; status?: string } | string> }>({
     queryKey: ['apiKeys'],
     queryFn: fetchApiKeys,
   });
@@ -189,11 +189,11 @@ function ApiKeysSection() {
     }
   };
 
-  const handleDelete = async (key: string) => {
-    const confirmMsg = t.settingsPage.confirmDelete.replace('{key}', key.substring(0, 8));
+  const handleDelete = async (keyValue: string) => {
+    const confirmMsg = t.settingsPage.confirmDelete.replace('{key}', keyValue.substring(0, 8));
     if (!confirm(confirmMsg)) return;
     try {
-      await deleteApiKey(key);
+      await deleteApiKey(keyValue);
       setMessage({ type: 'success', text: t.settingsPage.keyDeleted });
       refetch();
     } catch {
@@ -229,17 +229,22 @@ function ApiKeysSection() {
       </p>
       <div className={styles.keyList}>
         {data?.keys?.length ? (
-          data.keys.map((key) => (
-            <div key={key} className={styles.keyItem}>
-              <code className={styles.keyValue}>{key.substring(0, 16)}...</code>
-              <button 
-                className={styles.deleteButton}
-                onClick={() => handleDelete(key)}
-              >
-                {t.common.delete}
-              </button>
-            </div>
-          ))
+          data.keys.map((keyItem) => {
+            const keyValue = typeof keyItem === 'string' ? keyItem : keyItem.value;
+            const keyStatus = typeof keyItem === 'string' ? undefined : keyItem.status;
+            return (
+              <div key={keyValue} className={styles.keyItem}>
+                <code className={styles.keyValue}>{keyValue.substring(0, 16)}...</code>
+                {keyStatus && <span className={styles.keyStatus}>{keyStatus}</span>}
+                <button 
+                  className={styles.deleteButton}
+                  onClick={() => handleDelete(keyValue)}
+                >
+                  {t.common.delete}
+                </button>
+              </div>
+            );
+          })
         ) : (
           <div className={styles.emptyState}>{t.settingsPage.noApiKeys}</div>
         )}

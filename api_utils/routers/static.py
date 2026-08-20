@@ -48,6 +48,14 @@ async def read_index(logger: logging.Logger = Depends(get_logger)) -> FileRespon
     )
 
 
+async def serve_favicon() -> FileResponse:
+    """Serve the favicon from the React build directory."""
+    favicon = _REACT_DIST / "favicon.svg"
+    if favicon.exists():
+        return FileResponse(favicon, media_type="image/svg+xml")
+    raise HTTPException(status_code=404, detail="Favicon not found")
+
+
 async def serve_react_assets(
     filename: str, logger: logging.Logger = Depends(get_logger)
 ) -> FileResponse:

@@ -18,11 +18,12 @@ from .proxy import router as proxy_router
 from .queue import cancel_request, get_queue_status
 from .quota import router as quota_router
 from .server import router as server_router
-from .static import read_index, serve_react_assets
+from .static import read_index, serve_favicon, serve_react_assets
 from .usage import router as usage_router
 
 __all__ = [
     "read_index",
+    "serve_favicon",
     "serve_react_assets",
     "get_api_info",
     "health_check",
